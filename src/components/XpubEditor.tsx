@@ -1,5 +1,5 @@
 import React from 'react'
-import { Badge, Button, Card, Field, Input, Textarea } from 'evm-ui'
+import { Badge, Button, Card, Field, Input, Textarea } from '../evm-ui'
 import { CHAINS, XPUB_CHAINS } from '../lib/seedcrypto'
 import type { ChainKey } from '../lib/seedcrypto'
 import type { Entry } from '../lib/types'

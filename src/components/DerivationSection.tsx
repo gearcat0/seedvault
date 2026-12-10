@@ -1,5 +1,5 @@
 import React from 'react'
-import { Button, Card, Input, Select, Spinner, Table } from 'evm-ui'
+import { Button, Card, Input, Select, Spinner, Table } from '../evm-ui'
 import { CHAINS } from '../lib/seedcrypto'
 import type { ChainKey, DerivedAddress } from '../lib/seedcrypto'
 import type { Derivation } from '../lib/types'

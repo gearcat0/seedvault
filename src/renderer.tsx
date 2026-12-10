@@ -1,6 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import 'evm-ui/styles.css'
+import './evm-ui/styles.css'
 import './app.css'
 import { selfTest } from './lib/seedcrypto'
 import { slip39SelfTest } from './lib/slip39'

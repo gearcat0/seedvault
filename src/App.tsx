@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Badge, Button } from 'evm-ui'
-import { StatusBar, StatusItem, StatusSpacer } from 'evm-ui'
+import { Badge, Button } from './evm-ui'
+import { StatusBar, StatusItem, StatusSpacer } from './evm-ui'
 import {
   ChainKey, CHAINS, deriveAddresses, deriveFromXpub, mnemonicToSeed, normalizeMnemonic,
   validateMnemonic, validateXpub, XPUB_CHAINS,
@@ -13,7 +13,7 @@ import { Slip39Editor } from './components/Slip39Editor'
 import { NoteEditor } from './components/NoteEditor'
 import { XpubEditor } from './components/XpubEditor'
 import { ExportModal } from './components/ExportModal'
-import { EmptyState } from 'evm-ui'
+import { EmptyState } from './evm-ui'
 
 const DEFAULT_CHAIN: ChainKey = 'btc-segwit'
 const DEFAULT_COUNT = '10'

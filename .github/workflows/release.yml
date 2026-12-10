@@ -23,37 +23,21 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: seedvault
-      - uses: actions/checkout@v4
-        with:
-          repository: gearcat0/evm-ui
-          path: evm-ui
 
       - uses: actions/setup-node@v4
         with:
           node-version: 24
 
-      - name: Build evm-ui
-        working-directory: evm-ui
-        run: |
-          npm ci
-          npm run build
-
       - name: Install
-        working-directory: seedvault
         run: npm ci
 
       - name: Test
-        working-directory: seedvault
         run: npm test
 
       - name: Build renderer
-        working-directory: seedvault
         run: npm run build
 
       - name: Package
-        working-directory: seedvault
         env:
           # Unsigned for now: no code-signing identity on any platform.
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
@@ -66,9 +50,9 @@ jobs:
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           files: |
-            seedvault/release/*.AppImage
-            seedvault/release/*.deb
-            seedvault/release/*.dmg
-            seedvault/release/*.exe
-            seedvault/release/*.blockmap
-            seedvault/release/latest*.yml
+            release/*.AppImage
+            release/*.deb
+            release/*.dmg
+            release/*.exe
+            release/*.blockmap
+            release/latest*.yml

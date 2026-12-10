@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Button, Field, Input, Modal } from 'evm-ui'
+import { Button, Field, Input, Modal } from '../evm-ui'
 import { armor, opensslEncrypt } from '../lib/seedcrypto'
 import { buildMarkdown, decryptCommand, KDF_ITERATIONS } from '../lib/markdown'
 import { slip39EntryOk } from '../lib/types'

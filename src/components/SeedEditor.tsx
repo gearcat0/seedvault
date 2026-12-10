@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { Badge, Button, Card, Field, Input, Textarea } from 'evm-ui'
+import { Badge, Button, Card, Field, Input, Textarea } from '../evm-ui'
 import { normalizeMnemonic, suggest } from '../lib/seedcrypto'
 import { looksLikeSlip39 } from '../lib/slip39'
 import type { ChainKey } from '../lib/seedcrypto'
