@@ -13,6 +13,7 @@ import { Slip39Editor } from './components/Slip39Editor'
 import { NoteEditor } from './components/NoteEditor'
 import { XpubEditor } from './components/XpubEditor'
 import { ExportModal } from './components/ExportModal'
+import { WatchOnlyModal } from './components/WatchOnlyModal'
 import { EmptyState } from './evm-ui'
 
 const DEFAULT_CHAIN: ChainKey = 'btc-segwit'
@@ -35,6 +36,7 @@ export function App({ wordlistVerified }: { wordlistVerified: boolean }) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [exportOpen, setExportOpen] = useState(false)
+  const [watchOnlyOpen, setWatchOnlyOpen] = useState(false)
 
   const seq = useRef(1)
   const entriesRef = useRef(entries)
@@ -223,6 +225,13 @@ export function App({ wordlistVerified }: { wordlistVerified: boolean }) {
         </div>
         <div className="sv-spacer" />
         <Badge tone="success" dot>offline — no network</Badge>
+        <Button
+          variant="ghost"
+          title="Labels and public keys only, for checking balances elsewhere — not a backup"
+          onClick={() => setWatchOnlyOpen(true)}
+        >
+          Export watch-only…
+        </Button>
         <Button variant="primary" onClick={() => setExportOpen(true)}>Encrypt &amp; export…</Button>
       </div>
 
@@ -358,6 +367,11 @@ export function App({ wordlistVerified }: { wordlistVerified: boolean }) {
         copiedKey={copiedKey}
         onCopy={flashCopied}
         onClose={() => setExportOpen(false)}
+      />
+      <WatchOnlyModal
+        open={watchOnlyOpen}
+        entries={entries}
+        onClose={() => setWatchOnlyOpen(false)}
       />
     </div>
   )

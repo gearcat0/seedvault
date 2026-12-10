@@ -3,21 +3,8 @@ import { Button, Field, Input, Modal } from '../evm-ui'
 import { armor, opensslEncrypt } from '../lib/seedcrypto'
 import { buildMarkdown, decryptCommand, KDF_ITERATIONS } from '../lib/markdown'
 import { slip39EntryOk } from '../lib/types'
+import { PassphraseFields, passphraseUsable } from './PassphraseFields'
 import type { Entry } from '../lib/types'
-
-function passStrength(pass: string): number {
-  if (!pass) return 0
-  let score = 0
-  if (pass.length >= 8) score++
-  if (pass.length >= 12) score++
-  const classes = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/].filter((r) => r.test(pass)).length
-  if (classes >= 3) score++
-  if (pass.length >= 16 && classes >= 3) score++
-  return score // 0..4
-}
-
-const STRENGTH_COLORS = ['var(--evm-danger)', 'var(--evm-danger)', 'var(--evm-warning)', 'var(--evm-success)', 'var(--evm-accent)']
-const STRENGTH_LABELS = ['', 'weak', 'fair', 'strong', 'very strong']
 
 export function ExportModal({ open, entries, copiedKey, onCopy, onClose }: {
   open: boolean
@@ -48,8 +35,7 @@ export function ExportModal({ open, entries, copiedKey, onCopy, onClose }: {
     : 'Cannot export: ' + invalidEntries.length + ' entr' + (invalidEntries.length > 1 ? 'ies are' : 'y is') +
       ' not valid yet (' + invalidEntries.map((e) => '"' + (e.label || 'Untitled') + '"').join(', ') + '). Fix or delete before encrypting.'
 
-  const strength = passStrength(pass)
-  const passOk = pass.length >= 8 && pass === pass2
+  const passOk = passphraseUsable(pass, pass2)
   const decryptCmd = decryptCommand('seeds.md.enc')
 
   const doEncrypt = async () => {
@@ -120,42 +106,12 @@ export function ExportModal({ open, entries, copiedKey, onCopy, onClose }: {
           />
         </Field>
 
-        <div className="sv-pass-row">
-          <Field label="Encryption passphrase">
-            <Input
-              mono
-              type="password"
-              value={pass}
-              onChange={(ev) => { setPass(ev.target.value); setDone(null) }}
-              placeholder="min 8 characters"
-            />
-          </Field>
-          <Field label="Repeat passphrase">
-            <Input
-              mono
-              type="password"
-              invalid={!!pass2 && pass2 !== pass}
-              value={pass2}
-              onChange={(ev) => { setPass2(ev.target.value); setDone(null) }}
-              placeholder="type it again"
-            />
-          </Field>
-        </div>
-
-        <div className="sv-strength-row">
-          <div className="sv-strength-segs">
-            {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="sv-strength-seg"
-                style={{ background: strength >= i ? STRENGTH_COLORS[strength] : 'var(--evm-surface-3)' }}
-              />
-            ))}
-          </div>
-          <span className="sv-strength-label" style={{ color: STRENGTH_COLORS[strength] }}>
-            {pass ? (pass.length < 8 ? 'too short' : STRENGTH_LABELS[strength]) : ''}
-          </span>
-        </div>
+        <PassphraseFields
+          pass={pass}
+          pass2={pass2}
+          onPass={(v) => { setPass(v); setDone(null) }}
+          onPass2={(v) => { setPass2(v); setDone(null) }}
+        />
 
         <div className="sv-stack-6">
           <span className="evm-field-label">To decrypt later — any machine with OpenSSL</span>

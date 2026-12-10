@@ -28,8 +28,14 @@ Seed Vault is a small desktop app that does exactly that job, in an afternoon:
   output is a standard OpenSSL envelope: printable text you can print, copy
   to a USB stick, e-mail to yourself, or put in a safe — and decrypt on *any*
   computer with one command, no Seed Vault required.
+- **Check balances elsewhere, without exposing a seed.** A separate
+  watch-only export writes just the labels and public keys (xpub / ypub /
+  zpub), so a program on an online machine can find the addresses and balances
+  and confirm the seeds were recorded correctly. It is labelled everywhere as
+  *not a backup*.
 - **Nothing ever leaves your machine.** The app has no network access by
-  design and writes nothing to disk except the encrypted file you ask for.
+  design and writes nothing to disk except the files you ask for: the
+  encrypted backup, and the watch-only export if you use it.
 
 Rest assured that you will always be able to recover your seeds.
 
@@ -105,13 +111,65 @@ without importing the whole seed, plus the account xpub (zpub for BIP84) for
 watch-only balance discovery. Solana has no xpub — SLIP-0010 ed25519 is
 hardened-only.
 
+### Watch-only export (not a backup)
+
+Seed Vault never goes online, so it cannot show balances. "Export
+watch-only…" writes the non-secret half of your entries so another program
+can: for every seed, SLIP39 set and pasted key, the label and the
+account-level extended public key of each derivation section (zpub for BIP84,
+ypub for BIP49, xpub otherwise) with its account path. Solana has no xpub, so
+its derived addresses are listed instead. Seed phrases, shares, passphrases,
+private keys, notes, address descriptions and text-only sections are never
+included; entries with nothing public to export are listed as "not included".
+
+One export writes two files with the same content,
+`watch-only-NOT-A-BACKUP.json` (for a program to load) and
+`watch-only-NOT-A-BACKUP.txt` (to read or copy keys from):
+
+```json
+{
+  "warning": "WATCH-ONLY EXPORT -- NOT A BACKUP. This file holds PUBLIC keys ...",
+  "format": "seedvault-watch-only",
+  "version": 1,
+  "generated": "2026-12-10",
+  "wallets": [
+    { "label": "Cold storage", "source": "seed", "accounts": [
+      { "chain": "btc-segwit", "name": "Bitcoin -- Native SegWit (BIP84)",
+        "path": "m/84'/0'/0'", "key": "zpub6r..." },
+      { "chain": "sol", "name": "Solana (BIP44 / ed25519)",
+        "addresses": [ { "path": "m/44'/501'/0'/0'", "address": "..." } ] } ] }
+  ],
+  "omitted": [ { "label": "2FA codes", "reason": "text-only section" } ]
+}
+```
+
+`source` is `seed`, `slip39` or `xpub`; for a pasted key `path` is `null`.
+
+These files cannot restore a wallet, and the app goes out of its way to make
+that hard to miss: the dialog and file names say "not a backup", both files
+open with a warning, saving requires ticking an acknowledgement, and closing
+the app after saving only a watch-only export warns that no backup exists.
+
+The files are unencrypted by default; anyone holding them can see every
+address and balance (but cannot move anything). Optionally they can be
+encrypted with a passphrase into `.json.enc` / `.txt.enc`, in the same OpenSSL
+format as the backup. Their plaintext comment header starts with
+`WATCH-ONLY EXPORT -- NOT A BACKUP`, so they cannot pass for a seed backup
+even unopened. Use a different passphrase from the backup's, since this one
+gets typed on an online machine.
+
 ## Guarantees
 
 - **Zero network.** Enforced three ways: `webRequest` deny-all in the main
   process, `connect-src 'none'` CSP in the page, and no remote content anywhere.
-- **No temp files.** Entries live in memory only; the sole file ever written is
-  the ciphertext, through the OS save dialog. The main process refuses to write
-  anything that doesn't start with the OpenSSL `Salted__` header.
+- **No temp files.** Entries live in memory only. Files are written only
+  through the OS save dialog, and only two kinds exist. The backup: the main
+  process refuses to write anything that doesn't start with the OpenSSL
+  `Salted__` header. The watch-only export: the renderer cannot supply file
+  contents at all; it sends labels and keys, and the main process checks every
+  field (extended *public* keys and Solana addresses only, single-line ASCII
+  labels) and renders the files itself. Encrypted watch-only files are written
+  only if their header carries the watch-only marker.
 - **OpenSSL-compatible output.** AES-256-CBC, PBKDF2-HMAC-SHA256, 100000
   iterations, `Salted__` envelope, base64-armored (`-a`) with a comment
   header. The test suite round-trips against the real `openssl` CLI in both
@@ -145,5 +203,6 @@ builds on Linux, macOS and Windows and attaches the installers to the
 GitHub Release for that tag.
 
 Layout: `main.js` / `preload.js` (Electron main), `index.html` + `src/`
-(renderer; `src/lib/seedcrypto.ts` is all the crypto), `test/`,
+(renderer; `src/lib/seedcrypto.ts` is all the crypto), `watchonly.js`
+(main-process validation and rendering of the watch-only export), `test/`,
 `.github/workflows/ci.yml` (typecheck + tests + coverage upload on every push).
