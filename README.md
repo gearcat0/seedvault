@@ -52,12 +52,13 @@ Rest assured that you will always be able to recover your seeds.
 
 ## Download
 
-Prebuilt, **unsigned** installers for Linux (AppImage, deb), macOS (dmg) and
-Windows (installer + portable exe) are attached to each
-[GitHub Release](https://github.com/gearcat0/seedvault/releases). Because
-they are not yet code-signed, macOS Gatekeeper and Windows SmartScreen will
-warn on first launch (right-click → Open on macOS; "More info → Run anyway"
-on Windows). Or build it yourself — see [Develop](#develop).
+Prebuilt installers for Linux (AppImage, deb), macOS (dmg) and Windows
+(installer + portable exe) are attached to each
+[GitHub Release](https://github.com/gearcat0/seedvault/releases). From v0.8.0
+the macOS build is signed and notarized and the Windows builds are signed;
+Windows SmartScreen may still warn until the certificate builds reputation
+("More info → Run anyway"). Earlier releases are unsigned. Or build it
+yourself — see [Develop](#develop).
 
 ## Screenshots
 
@@ -208,9 +209,54 @@ in `package.json`). `pnpm-workspace.yaml` sets the supply-chain policy:
 - **No install scripts.** No dependency is allowed to run code at install
   time.
 
-Releases are cut by pushing a `v*` tag: `.github/workflows/release.yml`
-builds on Linux, macOS and Windows and attaches the installers to the
-GitHub Release for that tag.
+## Releasing
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds on
+macOS, Linux and Windows and drafts a GitHub Release. Nothing is public until
+the draft is published by hand.
+
+**macOS** is signed with a Developer ID and notarized in CI. The workflow's
+`release` environment holds the secrets and must require the maintainer's
+approval:
+
+| Secret | What |
+|---|---|
+| `MAC_CSC_LINK` | Developer ID Application certificate, `.p12`, base64 |
+| `MAC_CSC_KEY_PASSWORD` | its password |
+| `APPLE_API_KEY_P8` | App Store Connect API key, the `.p8` file's contents |
+| `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | that key's ID and issuer ID |
+
+**Windows** is signed on the maintainer's own machine. The Certum certificate
+lives in SimplySign's cloud HSM behind a one-time code from the SimplySign
+phone app, so it cannot sit in CI. The workflow's Windows job is an unsigned
+build check; its files are not attached to the Release.
+
+One-time setup of the signing machine (a Windows VM is fine): Git, Node 24,
+pnpm, the GitHub CLI and SimplySign Desktop.
+`build.win.signtoolOptions.publisherName` in `package.json` must be the
+certificate's subject CN.
+
+**Linux** packages are not signed.
+
+### Cutting a release
+
+1. Bump `version` in `package.json`, merge, then
+   `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`.
+2. Approve the `release` environment. CI signs and notarizes macOS, builds
+   Linux, checks that the Mac app passes Gatekeeper, and drafts a Release
+   with those installers.
+3. On the signing machine, in a fresh clone at the tag after
+   `pnpm install --frozen-lockfile`: log in to SimplySign Desktop, set
+   `$env:SEEDVAULT_WIN_CERT_SHA1` to the certificate's thumbprint, and run
+   `pnpm dist:win:signed`. It builds the installer and the portable `.exe`,
+   verifies each one's signature and timestamp, and prints the
+   `gh release upload` command.
+4. Download the draft's installers and smoke-test them on each OS.
+5. Publish the draft.
+
+Running the workflow by hand (Actions → Release → Run workflow) builds and
+signs the same way but creates no Release; use it to check signing without
+cutting a version.
 
 Layout: `main.js` / `preload.js` (Electron main), `index.html` + `src/`
 (renderer; `src/lib/seedcrypto.ts` is all the crypto), `watchonly.js`
