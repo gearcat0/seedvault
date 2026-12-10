@@ -52,7 +52,9 @@ if (existsSync('release')) {
   }
 }
 
-run('pnpm test')
+// No test run here: the release workflow already ran the suite at this tag on
+// Windows, macOS and Linux, and two tests need the OpenSSL CLI, which a bare
+// signing machine does not have.
 run('pnpm run build')
 run(`pnpm exec electron-builder --win --publish never -c.win.signtoolOptions.certificateSha1=${thumb}`)
 
