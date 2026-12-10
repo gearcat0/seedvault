@@ -125,7 +125,7 @@ hardened-only.
 ## Stack
 
 - Electron (sandboxed renderer, context isolation, no node integration)
-- React + the `evm-ui` design system (`../evm-ui`)
+- React + the `evm-ui` design system (vendored in `src/evm-ui`)
 - Audited crypto: `@scure/bip39`, `@scure/bip32`, `@noble/curves`,
   `@noble/hashes`, `@scure/base`; WebCrypto for the OpenSSL envelope
 

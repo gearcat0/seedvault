@@ -18,7 +18,6 @@
     "@scure/base": "^1.2.0",
     "@scure/bip32": "^1.7.0",
     "@scure/bip39": "^1.6.0",
-    "evm-ui": "file:../evm-ui",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

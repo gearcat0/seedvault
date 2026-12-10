@@ -1,5 +1,5 @@
 import React from 'react'
-import { Badge, Button, Card, Field, Input, Textarea } from 'evm-ui'
+import { Badge, Button, Card, Field, Input, Textarea } from '../evm-ui'
 import { normalizeMnemonic } from '../lib/seedcrypto'
 import type { ChainKey } from '../lib/seedcrypto'
 import { passphraseOk, suggestSlip39 } from '../lib/slip39'

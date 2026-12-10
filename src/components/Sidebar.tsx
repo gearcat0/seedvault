@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Badge, Button } from 'evm-ui'
+import { Badge, Button } from '../evm-ui'
 import { normalizeMnemonic } from '../lib/seedcrypto'
 import type { Entry } from '../lib/types'
 

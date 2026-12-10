@@ -1,5 +1,5 @@
 import React from 'react'
-import { Button, Card, Field, Input, Textarea } from 'evm-ui'
+import { Button, Card, Field, Input, Textarea } from '../evm-ui'
 import type { Entry } from '../lib/types'
 
 export function NoteEditor({ entry, confirmingDelete, onLabelChange, onNoteChange, onDelete }: {
