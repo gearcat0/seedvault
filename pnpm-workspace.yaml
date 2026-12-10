@@ -1,0 +1,15 @@
+# pnpm settings for this single-package repo (there is no `packages:` list).
+
+# Supply-chain policy: never install a package version published less than
+# 7 days ago (the value is in minutes). This covers transitive dependencies
+# too. Because the age is set explicitly, pnpm fails instead of quietly
+# falling back when a requested range has no version old enough.
+minimumReleaseAge: 10080
+
+# Dependency install scripts never run. pnpm refuses unreviewed ones by
+# default, so each package that ships one is listed here as denied; none is
+# needed (esbuild's binary comes from its platform package, and
+# electron-winstaller is unused).
+allowBuilds:
+  esbuild: false
+  electron-winstaller: false

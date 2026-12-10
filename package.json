@@ -4,13 +4,14 @@
   "description": "Validate seed phrases offline and encrypt them into a portable OpenSSL file",
   "private": true,
   "main": "main.js",
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
     "build": "node esbuild.mjs",
-    "start": "npm run build && electron .",
-    "test": "npm run build:test && node --test test/*.test.mjs",
+    "start": "pnpm run build && electron .",
+    "test": "pnpm run build:test && node --test test/*.test.mjs",
     "build:test": "node esbuild.mjs --test",
-    "test:coverage": "npm run build:test && mkdir -p coverage && node --enable-source-maps --test --experimental-test-coverage --test-coverage-exclude=\"node_modules/**\" --test-coverage-exclude=\"test/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info test/*.test.mjs",
-    "dist": "npm run build && electron-builder --publish never"
+    "test:coverage": "pnpm run build:test && mkdir -p coverage && node --enable-source-maps --test --experimental-test-coverage --test-coverage-exclude=\"node_modules/**\" --test-coverage-exclude=\"test/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info test/*.test.mjs",
+    "dist": "pnpm run build && electron-builder --publish never"
   },
   "dependencies": {
     "@noble/curves": "^1.9.0",
@@ -24,13 +25,10 @@
   "devDependencies": {
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "electron": "^45.7.0",
+    "electron": "^45.6.0",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "typescript": "^5.6.3"
-  },
-  "allowScripts": {
-    "esbuild@0.28.2": true
   },
   "author": "gearcat0",
   "build": {
