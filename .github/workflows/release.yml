@@ -1,28 +1,55 @@
 name: Release
 
-# Builds unsigned installers for Linux, macOS and Windows and attaches them to
-# a GitHub Release whenever a `v*` tag is pushed.
+# Builds Seed Vault's installers and drafts a GitHub Release when a `v*` tag
+# is pushed. A manual run builds the same artifacts but creates no Release,
+# which is the way to try signing without cutting a version.
+#
+# macOS is signed and notarized here, from the `release` environment's
+# secrets; that environment requires the maintainer's approval before any job
+# can see them. Windows is NOT signed here: the Certum key lives in
+# SimplySign's cloud HSM behind a phone OTP, so the maintainer builds and
+# signs it locally (`pnpm dist:win:signed`) and attaches it to the draft. The
+# Windows job below is an unsigned build check only; its files never reach
+# the Release. See "Releasing" in the README for the runbook.
 on:
   push:
     tags: ['v*']
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Existing release tag to (re)build and upload assets for, e.g. v0.6.0'
-        required: true
+  workflow_dispatch: {}
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    environment: release
+    # A build takes minutes, but Apple's notarization has at times sat for
+    # hours. 360 is GitHub's maximum for a hosted job.
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - os: macos-latest
+            platform: mac
+            artifact: installers-mac
+            artifacts: |
+              release/*.dmg
+              release/*.dmg.blockmap
+              release/latest-mac.yml
+          - os: windows-latest
+            platform: win
+            artifact: unsigned-check-win # not attached to the Release
+            artifacts: 'release/*.exe'
+          - os: ubuntu-latest
+            platform: linux
+            artifact: installers-linux
+            artifacts: |
+              release/*.AppImage
+              release/*.deb
+              release/latest-linux.yml
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       # Installs the pnpm version pinned in package.json, then Node, then
       # runs `pnpm install` against the committed lockfile.
@@ -39,22 +66,77 @@ jobs:
       - name: Build renderer
         run: pnpm run build
 
-      - name: Package
+      # APPLE_API_KEY is a PATH to the App Store Connect key, not its contents.
+      - name: Apple credentials (macOS)
+        if: matrix.platform == 'mac'
+        run: |
+          if [ -z "$CSC_LINK" ] || [ -z "$APPLE_API_KEY_P8" ]; then
+            echo "::error::The release environment is missing MAC_CSC_LINK or APPLE_API_KEY_P8; refusing to build an unsigned Mac release."
+            exit 1
+          fi
+          printf '%s' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
         env:
-          # Unsigned for now: no code-signing identity on any platform.
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: pnpm exec electron-builder --publish never
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
 
-      # Uploaded by action-gh-release rather than electron-builder's own
-      # publisher, whose HTTP client times out on 100 MB+ assets.
-      - name: Attach installers to the GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Package (macOS, signed + notarized)
+        if: matrix.platform == 'mac'
+        run: pnpm exec electron-builder --mac --publish never
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_API_KEY: ${{ runner.temp }}/AuthKey.p8
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+
+      # Fail here, not on a user's Mac, if the app is not signed, not
+      # notarized, or Gatekeeper would refuse it.
+      - name: Verify signature and notarization (macOS)
+        if: matrix.platform == 'mac'
+        run: |
+          app="$(ls -d release/mac*/*.app | head -n 1)"
+          echo "Verifying $app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          xcrun stapler validate "$app"
+          spctl --assess --type execute --verbose=2 "$app"
+
+      - name: Package (${{ matrix.platform }}, unsigned)
+        if: matrix.platform != 'mac'
+        run: pnpm exec electron-builder --${{ matrix.platform }} --publish never
+        env:
+          # No certificate here: don't let electron-builder go looking for one.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Upload installers
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
-          files: |
-            release/*.AppImage
-            release/*.deb
-            release/*.dmg
-            release/*.exe
-            release/*.blockmap
-            release/latest*.yml
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifacts }}
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') # only tag pushes cut a Release
+    permissions:
+      contents: write
+    steps:
+      - name: Download the installers
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          path: installers
+          pattern: installers-* # not the unsigned Windows check
+          merge-multiple: true
+
+      - name: Draft the GitHub Release
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        with:
+          files: installers/**/*
+          draft: true # published by hand once the signed Windows build is attached
+          generate_release_notes: true
+          body: |
+            - **macOS**: signed and notarized. One universal `.dmg` for Apple Silicon and Intel.
+            - **Windows**: signed. SmartScreen may still warn until the certificate
+              builds reputation: More info → Run anyway.
+            - **Linux**: `chmod +x Seed-Vault-*.AppImage` then run, or install the `.deb`.

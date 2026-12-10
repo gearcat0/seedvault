@@ -11,7 +11,8 @@
     "test": "pnpm run build:test && node --test test/*.test.mjs",
     "build:test": "node esbuild.mjs --test",
     "test:coverage": "pnpm run build:test && mkdir -p coverage && node --enable-source-maps --test --experimental-test-coverage --test-coverage-exclude=\"node_modules/**\" --test-coverage-exclude=\"test/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info test/*.test.mjs",
-    "dist": "pnpm run build && electron-builder --publish never"
+    "dist": "pnpm run build && electron-builder --publish never",
+    "dist:win:signed": "node scripts/dist-win-signed.mjs"
   },
   "dependencies": {
     "@noble/curves": "^1.9.0",
@@ -69,17 +70,20 @@
           ]
         }
       ],
-      "category": "public.app-category.utilities",
-      "identity": null,
-      "hardenedRuntime": false,
-      "gatekeeperAssess": false
+      "category": "public.app-category.utilities"
     },
     "win": {
       "target": [
         "nsis",
         "portable"
       ],
-      "signExecutable": false
+      "signtoolOptions": {
+        "publisherName": "Open Source Developer Sean Comeau",
+        "rfc3161TimeStampServer": "http://time.certum.pl",
+        "signingHashAlgorithms": [
+          "sha256"
+        ]
+      }
     },
     "nsis": {
       "oneClick": false,
