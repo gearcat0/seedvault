@@ -232,7 +232,9 @@ phone app, so it cannot sit in CI. The workflow's Windows job is an unsigned
 build check; its files are not attached to the Release.
 
 One-time setup of the signing machine (a Windows VM is fine): Git, Node 24,
-pnpm, the GitHub CLI and SimplySign Desktop.
+pnpm, the GitHub CLI and SimplySign Desktop. `openssl` must be on `PATH`,
+because the signing script runs the test suite and two tests call the OpenSSL
+CLI; Git for Windows ships one in `C:\Program Files\Git\usr\bin`.
 `build.win.signtoolOptions.publisherName` in `package.json` must be the
 certificate's subject CN.
 

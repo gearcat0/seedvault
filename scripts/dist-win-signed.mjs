@@ -52,6 +52,13 @@ if (existsSync('release')) {
   }
 }
 
+// The suite round-trips against the OpenSSL CLI; say so plainly if it is missing.
+if (spawnSync('openssl', ['version'], { shell: true }).status !== 0) {
+  fail(
+    'openssl is not on PATH; the tests need it. Git for Windows ships one:\n' +
+      "  PowerShell: $env:PATH += ';C:\\Program Files\\Git\\usr\\bin'"
+  )
+}
 run('pnpm test')
 run('pnpm run build')
 run(`pnpm exec electron-builder --win --publish never -c.win.signtoolOptions.certificateSha1=${thumb}`)
