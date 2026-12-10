@@ -312,3 +312,24 @@ button.sv-suggestion:hover { filter: brightness(1.25); }
 .sv-share { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--evm-border); border-radius: var(--evm-radius-md); }
 .sv-share-head { display: flex; align-items: center; gap: 10px; }
 .sv-share-label { font-size: var(--evm-text-sm); font-weight: 600; color: var(--evm-text-2); }
+
+/* ---------- watch-only export modal ---------- */
+.sv-banner--warning { background: var(--evm-warning-faint); color: var(--evm-warning); }
+.sv-preview-tabs { display: flex; gap: 4px; }
+.sv-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--evm-text-sm);
+  color: var(--evm-text-2);
+  cursor: pointer;
+}
+.sv-check input { margin: 2px 0 0; accent-color: var(--evm-accent); }
+.sv-check--ack { color: var(--evm-text-1); font-weight: var(--evm-weight-semibold); }
+.sv-omitted {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--evm-text-sm);
+  color: var(--evm-text-2);
+}
+.sv-omitted span { color: var(--evm-text-4); }

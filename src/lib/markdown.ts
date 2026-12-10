@@ -4,10 +4,13 @@ import type { Entry } from './types'
 
 export const KDF_ITERATIONS = 100000
 
-/** The decrypt command for a given saved file name, shell-quoted if needed. */
-export function decryptCommand(fileName: string, kdfIter = KDF_ITERATIONS): string {
-  const quoted = /^[\w.@-]+$/.test(fileName) ? fileName : `'${fileName.replace(/'/g, `'\\''`)}'`
-  return `openssl enc -d -aes-256-cbc -pbkdf2 -iter ${kdfIter} -a -in ${quoted} | more`
+const shellQuote = (name: string) => /^[\w.@-]+$/.test(name) ? name : `'${name.replace(/'/g, `'\\''`)}'`
+
+/** The decrypt command for a given saved file name, shell-quoted if needed.
+    Prints through `more` by default; with `outFile` it writes that file instead. */
+export function decryptCommand(fileName: string, kdfIter = KDF_ITERATIONS, outFile?: string): string {
+  const cmd = `openssl enc -d -aes-256-cbc -pbkdf2 -iter ${kdfIter} -a -in ${shellQuote(fileName)}`
+  return outFile ? `${cmd} -out ${shellQuote(outFile)}` : `${cmd} | more`
 }
 
 /** Build the seeds.md plaintext exactly as specified in the handoff.

@@ -11,4 +11,13 @@ contextBridge.exposeInMainWorld('seedvault', {
   setHasEntries: (v) => ipcRenderer.send('set-has-entries', v),
   /** `openssl version` of the local binary, or null if openssl isn't installed. */
   opensslVersion: () => ipcRenderer.invoke('openssl-version'),
+  /** Watch-only export (public keys only). Main validates the document and
+      renders the files; this returns exactly what would be written. */
+  previewWatchOnly: (doc) => ipcRenderer.invoke('preview-watch-only', doc),
+  /** Open the save dialog for the .json/.txt pair; returns the two file names. */
+  chooseWatchOnlyPath: (opts) => ipcRenderer.invoke('choose-watch-only-path', opts),
+  /** Write the plaintext pair, rendered by main from the validated document. */
+  saveWatchOnly: (doc) => ipcRenderer.invoke('save-watch-only', doc),
+  /** Write the encrypted pair. Marked watch-only ciphertext only. */
+  saveWatchOnlyEncrypted: (payload) => ipcRenderer.invoke('save-watch-only-encrypted', payload),
 })

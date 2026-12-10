@@ -45,6 +45,7 @@
       "main.js",
       "preload.js",
       "zoom.js",
+      "watchonly.js",
       "index.html",
       "dist/renderer.js",
       "dist/renderer.css",

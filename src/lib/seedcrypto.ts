@@ -158,13 +158,18 @@ function tronAddress(pub64: Uint8Array): string {
 
 export type ChainKey = 'btc-segwit' | 'btc-nested' | 'btc-legacy' | 'eth' | 'sol' | 'tron'
 
-export const CHAINS: Record<ChainKey, { name: string; pathLabel: (i: number) => string }> = {
-  'btc-segwit': { name: 'Bitcoin — Native SegWit (BIP84)', pathLabel: (i) => `m/84'/0'/0'/0/${i}` },
-  'btc-nested': { name: 'Bitcoin — Nested SegWit / P2SH (BIP49)', pathLabel: (i) => `m/49'/0'/0'/0/${i}` },
-  'btc-legacy': { name: 'Bitcoin — Legacy (BIP44)', pathLabel: (i) => `m/44'/0'/0'/0/${i}` },
-  eth: { name: 'Ethereum (BIP44)', pathLabel: (i) => `m/44'/60'/0'/0/${i}` },
-  sol: { name: 'Solana (BIP44 / ed25519)', pathLabel: (i) => `m/44'/501'/${i}'/0'` },
-  tron: { name: 'Tron (BIP44)', pathLabel: (i) => `m/44'/195'/0'/0/${i}` },
+export const CHAINS: Record<ChainKey, {
+  name: string
+  pathLabel: (i: number) => string
+  /** path of the account-level extended public key; null where none exists (ed25519) */
+  accountPath: string | null
+}> = {
+  'btc-segwit': { name: 'Bitcoin — Native SegWit (BIP84)', pathLabel: (i) => `m/84'/0'/0'/0/${i}`, accountPath: "m/84'/0'/0'" },
+  'btc-nested': { name: 'Bitcoin — Nested SegWit / P2SH (BIP49)', pathLabel: (i) => `m/49'/0'/0'/0/${i}`, accountPath: "m/49'/0'/0'" },
+  'btc-legacy': { name: 'Bitcoin — Legacy (BIP44)', pathLabel: (i) => `m/44'/0'/0'/0/${i}`, accountPath: "m/44'/0'/0'" },
+  eth: { name: 'Ethereum (BIP44)', pathLabel: (i) => `m/44'/60'/0'/0/${i}`, accountPath: "m/44'/60'/0'" },
+  sol: { name: 'Solana (BIP44 / ed25519)', pathLabel: (i) => `m/44'/501'/${i}'/0'`, accountPath: null },
+  tron: { name: 'Tron (BIP44)', pathLabel: (i) => `m/44'/195'/0'/0/${i}`, accountPath: "m/44'/195'/0'" },
 }
 
 export interface DerivedAddress {

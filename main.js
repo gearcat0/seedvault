@@ -1,6 +1,7 @@
 // Seed Vault — Electron main process.
-// Enforces the app's promises: no network, no temp files, only the encrypted
-// blob ever touches disk (via the save dialog).
+// Enforces the app's promises: no network, no temp files, and only two kinds
+// of file ever touch disk, both via the save dialog: the encrypted backup, and
+// the watch-only export (public keys only, rendered here from validated data).
 const { app, BrowserWindow, dialog, ipcMain, session, clipboard, screen } = require('electron')
 const { execFile } = require('child_process')
 const fs = require('fs/promises')
@@ -10,8 +11,15 @@ const path = require('path')
 const ALLOWED_URL = /^(file:|devtools:|chrome-extension:|about:blank)/
 
 const { defaultZoomFor, attachZoomControls } = require('./zoom')
+const {
+  renderWatchOnlyJson, renderWatchOnlyText, isMarkedCiphertext, watchOnlyPaths,
+} = require('./watchonly')
 
 let hasEntries = false
+// What has been written this session -- so the close warning can say when a
+// watch-only export is the ONLY thing saved (it cannot restore anything).
+let savedBackup = false
+let savedWatchOnly = false
 let clipboardTimer = null
 
 function createWindow() {
@@ -43,14 +51,19 @@ function createWindow() {
 
   win.on('close', (e) => {
     if (!hasEntries) return
+    const onlyWatch = savedWatchOnly && !savedBackup
     const choice = dialog.showMessageBoxSync(win, {
       type: 'warning',
       buttons: ['Stay', 'Discard and quit'],
       defaultId: 0,
       cancelId: 0,
-      title: 'Unsaved entries',
-      message: 'Entries are kept in memory only and will be lost.',
-      detail: 'If you have not encrypted & exported yet, your entries are gone when the window closes.',
+      title: onlyWatch ? 'No backup saved' : 'Unsaved entries',
+      message: onlyWatch
+        ? 'You saved a watch-only export, but NO encrypted backup.'
+        : 'Entries are kept in memory only and will be lost.',
+      detail: onlyWatch
+        ? 'The watch-only files hold public keys only and cannot restore any wallet. Your seed phrases have not been saved and are gone when the window closes. Stay and use "Encrypt & export" to save them.'
+        : 'If you have not encrypted & exported yet, your entries are gone when the window closes.',
     })
     if (choice === 0) e.preventDefault()
   })
@@ -106,7 +119,88 @@ ipcMain.handle('save-encrypted', async (_e, bytes) => {
   const target = pendingSavePath
   pendingSavePath = null
   await fs.writeFile(target, Buffer.from(bytes))
+  savedBackup = true
   return { canceled: false, path: target, bytes: bytes.length }
+})
+
+// ---------- watch-only export (public keys only -- NOT a backup) ----------
+// The renderer sends a structured document, never file contents: watchonly.js
+// validates every field and renders the .json and .txt here. One export
+// writes that pair, optionally encrypted (`.enc` appended to both).
+
+// What the modal previews is exactly what save-watch-only writes.
+ipcMain.handle('preview-watch-only', (_e, doc) => ({
+  json: renderWatchOnlyJson(doc),
+  text: renderWatchOnlyText(doc),
+}))
+
+let pendingWatchOnly = null
+
+const exists = (p) => fs.access(p).then(() => true, () => false)
+
+ipcMain.handle('choose-watch-only-path', async (e, opts) => {
+  const encrypted = !!(opts && opts.encrypted)
+  const win = BrowserWindow.fromWebContents(e.sender)
+  pendingWatchOnly = null
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Save watch-only export (not a backup)',
+    defaultPath: 'watch-only-NOT-A-BACKUP.json' + (encrypted ? '.enc' : ''),
+    filters: encrypted
+      ? [{ name: 'Encrypted watch-only export', extensions: ['enc'] }]
+      : [{ name: 'Watch-only export', extensions: ['json', 'txt'] }],
+  })
+  if (canceled || !filePath) return { canceled: true }
+  const paths = watchOnlyPaths(filePath, encrypted)
+  // The dialog only asked about the one name it was given; ask about the rest.
+  const clobbered = []
+  for (const p of [paths.json, paths.text]) if (p !== filePath && await exists(p)) clobbered.push(p)
+  if (clobbered.length) {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning',
+      buttons: ['Cancel', 'Replace'],
+      defaultId: 0,
+      cancelId: 0,
+      title: 'Replace existing file?',
+      message: 'This export writes two files, and ' + (clobbered.length > 1 ? 'both already exist.' : 'one of them already exists.'),
+      detail: clobbered.join('\n'),
+    })
+    if (response !== 1) return { canceled: true }
+  }
+  pendingWatchOnly = { ...paths, encrypted }
+  return { canceled: false, json: path.basename(paths.json), text: path.basename(paths.text) }
+})
+
+function takeWatchOnlyPaths(encrypted) {
+  const pending = pendingWatchOnly
+  pendingWatchOnly = null
+  if (!pending || pending.encrypted !== encrypted) throw new Error('no destination chosen')
+  return pending
+}
+
+// Plaintext pair: rendered here from the validated document.
+ipcMain.handle('save-watch-only', async (_e, doc) => {
+  const json = renderWatchOnlyJson(doc)
+  const text = renderWatchOnlyText(doc)
+  const target = takeWatchOnlyPaths(false)
+  await fs.writeFile(target.json, json, 'ascii')
+  await fs.writeFile(target.text, text, 'ascii')
+  savedWatchOnly = true
+  return { json: target.json, text: target.text }
+})
+
+// Encrypted pair: ciphertext only, and only if its plaintext comment header
+// starts with the watch-only marker -- this path cannot write an unmarked
+// `.enc` that could pass for a seed backup.
+ipcMain.handle('save-watch-only-encrypted', async (_e, payload) => {
+  const { json, text } = payload || {}
+  if (!isMarkedCiphertext(json) || !isMarkedCiphertext(text)) {
+    throw new Error('refusing to write: not a marked watch-only ciphertext')
+  }
+  const target = takeWatchOnlyPaths(true)
+  await fs.writeFile(target.json, Buffer.from(json))
+  await fs.writeFile(target.text, Buffer.from(text))
+  savedWatchOnly = true
+  return { json: target.json, text: target.text }
 })
 
 // `openssl version` of the local binary, for the export's comment header —
