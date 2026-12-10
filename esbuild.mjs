@@ -10,7 +10,7 @@ if (!forTest) {
     outfile: 'dist/renderer.js',
     format: 'iife',
     platform: 'browser',
-    target: 'chrome130',
+    target: 'chrome156',
     loader: { '.css': 'css' },
     logLevel: 'info',
   })
