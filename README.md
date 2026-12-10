@@ -190,13 +190,23 @@ gets typed on an online machine.
 ## Develop
 
 ```sh
-npm install
-npm start          # build renderer + launch (add `-- --no-sandbox` in containers)
-npm test           # crypto/markdown suite incl. OpenSSL CLI round-trip
-npm run test:coverage  # same, plus a coverage table and coverage/lcov.info
-npx tsc --noEmit   # typecheck
-npm run dist       # package installers for this OS into release/ (unsigned)
+pnpm install
+pnpm start             # build renderer + launch (add `--no-sandbox` in containers)
+pnpm test              # crypto/markdown suite incl. OpenSSL CLI round-trip
+pnpm run test:coverage # same, plus a coverage table and coverage/lcov.info
+pnpm exec tsc --noEmit # typecheck
+pnpm run dist          # package installers for this OS into release/ (unsigned)
 ```
+
+Dependencies are managed with [pnpm](https://pnpm.io) (the version is pinned
+in `package.json`). `pnpm-workspace.yaml` sets the supply-chain policy:
+
+- **No dependency younger than 7 days.** `minimumReleaseAge: 10080` (minutes)
+  applies to direct and transitive dependencies; an update that would need a
+  newer version fails instead of installing it. Most malicious releases are
+  caught and unpublished within days, so waiting keeps them out.
+- **No install scripts.** No dependency is allowed to run code at install
+  time.
 
 Releases are cut by pushing a `v*` tag: `.github/workflows/release.yml`
 builds on Linux, macOS and Windows and attaches the installers to the
